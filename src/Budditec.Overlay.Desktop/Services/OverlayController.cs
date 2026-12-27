@@ -48,5 +48,10 @@ public sealed class OverlayController : IDisposable
 
     public void SendTestMessage() => _runtime.SendTestMessage();
 
+    /// <summary>Raised with a browser source widget's id when its pages should be reloaded.</summary>
+    public event Action<string>? BrowserReloadRequested;
+
+    public void ReloadBrowserWidget(string widgetId) => BrowserReloadRequested?.Invoke(widgetId);
+
     public void Dispose() => _runtime.Dispose();
 }

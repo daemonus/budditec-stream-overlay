@@ -2,7 +2,8 @@
 An overlay tool for showing common streaming indicators, chat etc
 
 Shows on your own screen, on top of (borderless-windowed) games: combined chat, a recording/live indicator,
-and activity for the OBS audio sources in your current scene. Nothing here appears on stream.
+activity for the OBS audio sources in your current scene, and web pages made as OBS browser sources (alerts,
+redeem effects). Nothing here appears on stream.
 
 Built with .NET and Avalonia (`src/Budditec.Overlay.Desktop`) over a UI-free core
 (`src/Budditec.Overlay.Core`). It only reads from OBS (via obs-websocket); it never changes anything there.
@@ -35,7 +36,18 @@ with a checkbox to turn it on or off. The microphone widget shows every audio so
 (untick any you don't want; hidden sources stay hidden in every scene, and anything not hidden shows), either
 in full (icon, name, level meter) or minimal: a dot per source that turns
 green, yellow or red with the level, labelled with its number or a short name. Hover a dot in edit mode to see
-the source's full name. Settings are saved to
+the source's full name.
+
+Browser source widgets (Widgets > Browser sources in settings) show web pages made for OBS browser sources, such as
+alerts or a redeem effect, so you see them on your own screen too. Add as many widgets as you like: put several
+pages in one (one address per line, drawn back to front) or give each page its own. Addresses can be `https://`,
+`file:///` or a plain file path. New widgets cover the main screen; move and resize them in edit mode, where their
+pages are hidden so the frame can be dragged. Pages here are muted, and the overlay never sends them to the stream,
+so add the same pages to OBS as browser sources for your viewers. Pages that react to events (e.g. from
+Streamer.bot) do so in both places at once. Needs the WebView2 Runtime on Windows (part of Windows 11 and current
+Windows 10).
+
+Settings are saved to
 `settings.json` in `%AppData%\Budditec.Overlay` (Windows), `~/Library/Application Support/Budditec.Overlay`
 (macOS) or `~/.config/Budditec.Overlay` (Linux), and hand edits to that file are picked up live.
 
@@ -44,6 +56,9 @@ the source's full name. Settings are saved to
 Games must run **borderless windowed** on every platform; exclusive fullscreen covers any overlay.
 
 **Windows** is the main platform and is tested.
+
+Browser source widgets have only been tried on Windows. On macOS they use WebKit (WKWebView) and on Linux WPE WebKit,
+which needs its libraries installed.
 
 **macOS** builds, but hasn't been run on a Mac yet.
 - Widgets show on every Space, including fullscreen game Spaces, above the Dock, and are hidden from

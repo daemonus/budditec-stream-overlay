@@ -58,6 +58,53 @@ public class OverlaySettingsTests
 
 
     [Fact]
+    public void NormalizeTidiesBrowserWidgets()
+    {
+        var settings = new OverlaySettings
+        {
+            BrowserWidgets = [new BrowserWidgetSettings { Name = "  ", Urls = ["  https://example.com/a  ", "", @"E:\stream\fire\index.html"] }],
+        };
+
+        settings.Normalize();
+
+        var browser = Assert.Single(settings.BrowserWidgets);
+        Assert.True(OverlayWidgets.IsBrowser(browser.Id));
+        Assert.Equal("Browser sources", browser.Name);
+        Assert.Equal(["https://example.com/a", "file:///E:/stream/fire/index.html"], browser.Urls);
+        Assert.Null(settings.Validate());
+    }
+
+    [Fact]
+    public void NormalizeForgetsRemovedBrowserWidgets()
+    {
+        var settings = new OverlaySettings
+        {
+            BrowserWidgets = [new BrowserWidgetSettings { Id = "browser-kept" }],
+            Widgets = { ["browser-kept"] = new(0, 0, 10, 10), ["browser-gone"] = new(0, 0, 10, 10), [OverlayWidgets.Chat] = new(0, 0, 10, 10) },
+            DisabledWidgets = ["browser-kept", "browser-gone", OverlayWidgets.Live],
+        };
+
+        settings.Normalize();
+
+        Assert.Equal(["browser-kept", OverlayWidgets.Chat], settings.Widgets.Keys.Order());
+        Assert.Equal(["browser-kept", OverlayWidgets.Live], settings.DisabledWidgets);
+    }
+
+    [Theory]
+    [InlineData("https://dashboard.twitch.tv/widgets/alerts/abc", true)]
+    [InlineData("http://127.0.0.1:8080/alert.html", true)]
+    [InlineData("file:///E:/stream/fire/index.html?reward=Fire%20Fire%21", true)]
+    [InlineData("dashboard.twitch.tv/widgets/alerts", false)]
+    [InlineData("ws://127.0.0.1:8080/", false)]
+    public void BrowserUrlsMustBePages(string url, bool valid)
+    {
+        var settings = new OverlaySettings { BrowserWidgets = [new BrowserWidgetSettings { Urls = [url] }] };
+        settings.Normalize();
+
+        Assert.Equal(valid, settings.Validate() is null);
+    }
+
+    [Fact]
     public void UpgradeSplitsTheOldStatusWidget()
     {
         var settings = new OverlaySettings
