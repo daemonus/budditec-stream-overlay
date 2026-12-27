@@ -23,8 +23,9 @@ An earlier Tauri (web view) prototype was compared and dropped; it's kept at the
    - YouTube: an @handle, a channel id (`UC...`) or a video URL. It picks up the stream when the channel
      goes live.
 4. Press **Ctrl+Alt+O** (**Ctrl+Option+O** on macOS) or use the tray menu's Edit layout to toggle edit mode:
-   drag widgets to move them, resize from the corner grip, and toggle again to lock them and make them
-   click-through.
+   drag a widget's title bar to move it, drag its edges or corner grip to resize it, and toggle again to lock them
+   and make them click-through. Clicks anywhere else in a widget go to the widgets behind it, so a full-screen
+   widget doesn't get in the way (on macOS the whole widget still takes clicks in edit mode).
 
 To build a standalone copy (no .NET install needed), run
 `dotnet publish src/Budditec.Overlay.Desktop -c Release -r win-x64 --self-contained -o publish` and start
@@ -42,7 +43,7 @@ Browser source widgets (Widgets > Browser sources in settings) show web pages ma
 alerts or a redeem effect, so you see them on your own screen too. Add as many widgets as you like: put several
 pages in one (one address per line, drawn back to front) or give each page its own. Addresses can be `https://`,
 `file:///` or a plain file path. New widgets cover the main screen; move and resize them in edit mode, where their
-pages are hidden so the frame can be dragged. Pages here are muted, and the overlay never sends them to the stream,
+pages are hidden. Pages here are muted, and the overlay never sends them to the stream,
 so add the same pages to OBS as browser sources for your viewers. Pages that react to events (e.g. from
 Streamer.bot) do so in both places at once. Needs the WebView2 Runtime on Windows (part of Windows 11 and current
 Windows 10).
