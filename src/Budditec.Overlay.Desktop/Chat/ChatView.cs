@@ -19,7 +19,7 @@ public sealed class ChatView : UserControl
 {
     private static readonly TimeSpan EmoteWait = TimeSpan.FromSeconds(3);
 
-    private readonly StackPanel _list = new() { VerticalAlignment = VerticalAlignment.Bottom, Spacing = 2 };
+    private readonly BottomStackPanel _list = new() { Spacing = 2 };
     private readonly EmoteCache _emotes;
     private readonly Channel<ChatEvent> _queue = Channel.CreateUnbounded<ChatEvent>();
     private readonly DispatcherTimer _fadeTimer;
