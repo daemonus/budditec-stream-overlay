@@ -25,7 +25,21 @@ internal static partial class X11Overlay
     private static nint _display;
     private static bool _unavailable;
 
-    public static void SetClickThrough(nint window, bool clickThrough)
+    public static void SetClickThrough(nint window, bool clickThrough) => WithDisplay(window, display =>
+    {
+        if (clickThrough) XShapeCombineRectangles(display, (nuint)window, ShapeInput, 0, 0, 0, 0, ShapeSet, Unsorted);
+        else XShapeCombineMask(display, (nuint)window, ShapeInput, 0, 0, 0, ShapeSet); // no mask = default shape
+    });
+
+    /// <summary>Sets the input shape to these rectangles: clicks elsewhere go to the windows underneath.</summary>
+    public static unsafe void SetInputRegion(nint window, IReadOnlyList<Avalonia.PixelRect> rects) => WithDisplay(window, display =>
+    {
+        var shape = rects.Select(r => new XRectangle((short)r.X, (short)r.Y, (ushort)Math.Max(0, r.Width), (ushort)Math.Max(0, r.Height))).ToArray();
+        fixed (XRectangle* p = shape)
+            XShapeCombineRectangles(display, (nuint)window, ShapeInput, 0, 0, (nint)p, shape.Length, ShapeSet, Unsorted);
+    });
+
+    private static void WithDisplay(nint window, Action<nint> action)
     {
         if (_unavailable || window == 0) return;
         try
@@ -35,8 +49,7 @@ internal static partial class X11Overlay
                 Fail("XOpenDisplay failed");
                 return;
             }
-            if (clickThrough) XShapeCombineRectangles(_display, (nuint)window, ShapeInput, 0, 0, 0, 0, ShapeSet, Unsorted);
-            else XShapeCombineMask(_display, (nuint)window, ShapeInput, 0, 0, 0, ShapeSet); // no mask = default shape
+            action(_display);
             XFlush(_display);
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
@@ -44,6 +57,9 @@ internal static partial class X11Overlay
             Fail($"{ex.Message} (install libxext6 / libXext)");
         }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct XRectangle(short X, short Y, ushort Width, ushort Height);
 
     private static void Fail(string reason)
     {

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 
@@ -27,6 +28,16 @@ internal static class OverlayInterop
                 X11Overlay.SetClickThrough(x11.Handle, clickThrough);
                 break;
         }
+    }
+
+    /// <summary>
+    /// X11 only: takes mouse input just inside these rectangles (window pixels); clicks elsewhere go to whatever is
+    /// underneath. Windows does this from a hit-test hook instead (see OverlayWindow), and macOS can't.
+    /// </summary>
+    public static void SetInputRegion(Window window, IReadOnlyList<PixelRect> rects)
+    {
+        if (window.TryGetPlatformHandle() is { HandleDescriptor: "XID" } x11 && OperatingSystem.IsLinux())
+            X11Overlay.SetInputRegion(x11.Handle, rects);
     }
 
     /// <summary>Games and other topmost windows can push us down; call periodically while not editing.</summary>

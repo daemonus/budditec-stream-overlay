@@ -2,8 +2,9 @@
 #   dotnet publish src/Budditec.Overlay.Desktop -c Release -r linux-x64 --self-contained -o publish-linux
 #   docker build -t budditec-x11-smoke tests/x11-smoke
 #   docker run --rm -v "$PWD/publish-linux:/app:ro" -v "$PWD/tests/x11-smoke:/test:ro" budditec-x11-smoke bash /test/run.sh openbox
-# Puts a window behind the widgets, then checks the widgets' input shape and whether real (XTEST) clicks
-# reach that window: locked, in edit mode (toggled with the global hotkey), and locked again.
+# Puts a window behind the widgets, then checks the widgets' input shape and whether real (XTEST) clicks on a
+# widget's title bar and middle reach that window: locked, in edit mode (toggled with the global hotkey), and
+# locked again.
 import ctypes, subprocess, time, os, re
 
 x = ctypes.CDLL("libX11.so.6"); xe = ctypes.CDLL("libXext.so.6")
@@ -46,8 +47,12 @@ def click_reaches_background(px, py):
     return bool(x.XCheckWindowEvent(d, bg, ButtonPressMask, ev))
 
 def report(stage):
+    # In edit mode only the title bar (top 24 px), edges and grip take clicks; the middle of a widget passes through
+    # unless the widget is too small to have a middle outside them.
     for name, (w, wx, wy, ww, wh) in widgets.items():
-        print(f"{stage:>18} {name:11} input rects={input_rects(w)} click reaches background={click_reaches_background(wx + ww // 2, wy + wh // 2)}")
+        title = click_reaches_background(wx + ww // 2, wy + 12)
+        middle = click_reaches_background(wx + ww // 2, wy + wh // 2)
+        print(f"{stage:>18} {name:11} input rects={input_rects(w)} click reaches background: title bar={title} middle={middle}")
 
 print("warm-up click on bare background reaches it:", click_reaches_background(1500, 900))
 report("locked")

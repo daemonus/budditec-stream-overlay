@@ -69,7 +69,10 @@ Package versions are central in `Directory.Packages.props`. Prefer versions publ
   `DisabledWidgets`. Don't save bounds for hidden widgets (they may never have been laid out). The old combined
   `status` widget is migrated by `OverlaySettings.Upgrade` (run on load).
 - In edit mode the widget frame isn't hit-testable (so content tooltips work); `OverlayWindow` starts drags from
-  a tunnelling PointerPressed handler instead. Tooltips need `ToolTip.ShouldUseOverlayLayer`, since a popup
+  a tunnelling PointerPressed handler instead, by zone (`ZoneAt`): title bar moves, edges and grip resize, content
+  with a tooltip can be hovered, the rest passes through. Windows passes through by answering WM_NCHITTEST with
+  HTTRANSPARENT (a `Win32Properties` WndProc hook), which only reaches our own widgets behind, not the game; X11 sets
+  the input shape to the other zones (`OverlayInterop.SetInputRegion`); macOS keeps the whole window clickable. Tooltips need `ToolTip.ShouldUseOverlayLayer`, since a popup
   window opens behind the topmost overlay.
 - Browser source widgets (`BrowserWindow`, `OverlaySettings.BrowserWidgets`) can have any number of instances, with
   generated ids (`OverlayWidgets.BrowserPrefix`, e.g. `browser-1a2b3c4d`) used like the fixed widget ids.
