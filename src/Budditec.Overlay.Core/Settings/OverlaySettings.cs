@@ -16,6 +16,9 @@ public sealed partial class OverlaySettings
     public AudioWidgetSettings Audio { get; set; } = new();
     public LiveWidgetSettings Live { get; set; } = new();
 
+    /// <summary>Browser source widgets; there can be any number of them.</summary>
+    public List<BrowserWidgetSettings> BrowserWidgets { get; set; } = [];
+
     /// <summary>Saved widget bounds in screen pixels, keyed by widget id.</summary>
     public Dictionary<string, WidgetBounds> Widgets { get; set; } = new();
 
@@ -41,6 +44,18 @@ public sealed partial class OverlaySettings
         ChatStyle.FontFamily = ChatStyle.FontFamily.Trim();
         DisabledWidgets = DisabledWidgets.Distinct().ToList();
         Audio.HiddenSources = Audio.HiddenSources.Distinct().ToList();
+
+        foreach (var browser in BrowserWidgets)
+        {
+            if (!browser.Id.StartsWith(OverlayWidgets.BrowserPrefix)) browser.Id = OverlayWidgets.NewBrowserId();
+            browser.Name = browser.Name.Trim() is { Length: > 0 } name ? name : "Browser sources";
+            browser.Urls = browser.Urls.Select(BrowserWidgetSettings.NormalizeUrl).Where(u => u.Length > 0).ToList();
+        }
+        // Forget the layout and on/off state of browser widgets that were removed.
+        var browserIds = BrowserWidgets.Select(b => b.Id).ToHashSet();
+        foreach (var id in Widgets.Keys.Where(k => OverlayWidgets.IsBrowser(k) && !browserIds.Contains(k)).ToList())
+            Widgets.Remove(id);
+        DisabledWidgets.RemoveAll(id => OverlayWidgets.IsBrowser(id) && !browserIds.Contains(id));
     }
 
     /// <summary>
@@ -79,6 +94,12 @@ public sealed partial class OverlaySettings
         if (s.MaxMessages is < 1 or > 1000) return "Max messages should be between 1 and 1000.";
         if (s.FadeAfterSeconds < 0) return "Fade time can't be negative.";
         if (s.ShadowOpacity is < 0 or > 1) return "Shadow opacity should be between 0 and 1.";
+
+        if (BrowserWidgets.GroupBy(b => b.Id).FirstOrDefault(g => g.Count() > 1) is { } duplicate)
+            return $"Two browser source widgets share the id '{duplicate.Key}'.";
+        foreach (var browser in BrowserWidgets)
+            if (browser.Urls.FirstOrDefault(u => !BrowserWidgetSettings.IsValidUrl(u)) is { } bad)
+                return $"'{bad}' in {browser.Name} isn't a page address. Use http://, https:// or file:///.";
         return null;
     }
 
@@ -93,6 +114,38 @@ public static class OverlayWidgets
     public const string Live = "live";
     public const string Microphones = "microphones";
     public const string Chat = "chat";
+
+    /// <summary>Browser source widgets have generated ids with this prefix.</summary>
+    public const string BrowserPrefix = "browser-";
+
+    public static bool IsBrowser(string widgetId) => widgetId.StartsWith(BrowserPrefix);
+
+    public static string NewBrowserId() => BrowserPrefix + Guid.NewGuid().ToString("N")[..8];
+}
+
+/// <summary>
+/// A widget that shows web pages (alerts, redeem effects: anything made as an OBS browser source), drawn on top
+/// of each other in one transparent box. Use one widget per page, or several pages in one.
+/// </summary>
+public sealed class BrowserWidgetSettings
+{
+    /// <summary>Starts with OverlayWidgets.BrowserPrefix; keys bounds and the on/off list like other widgets.</summary>
+    public string Id { get; set; } = "";
+
+    public string Name { get; set; } = "Browser sources";
+
+    /// <summary>Pages to show, back to front.</summary>
+    public List<string> Urls { get; set; } = [];
+
+    /// <summary>Trims the address and turns a file path (C:\...\alert.html) into a file:/// URL.</summary>
+    public static string NormalizeUrl(string url)
+    {
+        url = url.Trim();
+        return Path.IsPathFullyQualified(url) && !url.Contains("://") ? new Uri(url).AbsoluteUri : url;
+    }
+
+    public static bool IsValidUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" or "file";
 }
 
 public sealed class ChatChannelSettings

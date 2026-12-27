@@ -40,6 +40,10 @@ public partial class App : Application
             _widgets.Add(new ChatWindow(controller, emotes));
             ShowEnabledWidgets(controller.Settings);
             controller.SettingsChanged += ShowEnabledWidgets;
+            controller.BrowserReloadRequested += id =>
+            {
+                foreach (var browser in _widgets.OfType<BrowserWindow>().Where(w => w.WidgetId == id)) browser.Reload();
+            };
 
             CreateTrayIcon();
             _hotkey = new EditHotkey(ToggleEditing);
@@ -65,12 +69,27 @@ public partial class App : Application
 
     private void ShowEnabledWidgets(OverlaySettings settings)
     {
+        SyncBrowserWidgets(settings);
         foreach (var widget in _widgets)
         {
             var enabled = settings.IsWidgetEnabled(widget.WidgetId);
             if (enabled && !widget.IsVisible) widget.Show();
             else if (!enabled && widget.IsVisible) widget.Hide();
         }
+    }
+
+    /// <summary>Opens a window per browser source widget in the settings, and closes removed ones.</summary>
+    private void SyncBrowserWidgets(OverlaySettings settings)
+    {
+        var wanted = settings.BrowserWidgets.DistinctBy(b => b.Id).ToDictionary(b => b.Id);
+        foreach (var removed in _widgets.OfType<BrowserWindow>().Where(w => !wanted.ContainsKey(w.WidgetId)).ToList())
+        {
+            _widgets.Remove(removed);
+            removed.Close();
+        }
+        foreach (var browser in wanted.Values)
+            if (_widgets.OfType<BrowserWindow>().FirstOrDefault(w => w.WidgetId == browser.Id) is { } open) open.Update(browser);
+            else _widgets.Add(new BrowserWindow(browser, settings.Widgets.GetValueOrDefault(browser.Id)) { IsEditing = _editing });
     }
 
     private void ToggleEditing()

@@ -33,6 +33,7 @@ public sealed class SettingsStore(string path)
         {
             var settings = JsonSerializer.Deserialize<OverlaySettings>(File.ReadAllText(Path), JsonOptions) ?? new OverlaySettings();
             settings.Upgrade();
+            settings.Normalize();
             return settings;
         }
         catch (JsonException)

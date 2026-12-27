@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Budditec.Overlay.Core.Chat;
 using Budditec.Overlay.Core.Obs;
 using Budditec.Overlay.Core.Settings;
+using Budditec.Overlay.Desktop.Platform;
 using Budditec.Overlay.Desktop.Services;
 
 namespace Budditec.Overlay.Desktop.Settings;
@@ -55,6 +56,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         SpeakingThresholdDb = s.Audio.SpeakingThresholdDb;
         _hidden = [.. s.Audio.HiddenSources];
         LoadSources(controller.ObsStatus);
+        foreach (var browser in s.BrowserWidgets)
+            AddBrowserItem(browser.Id, browser.Name, string.Join(Environment.NewLine, browser.Urls), s.IsWidgetEnabled(browser.Id));
         controller.ObsStatusChanged += OnObsStatusChanged;
     }
 
@@ -116,6 +119,23 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public ObservableCollection<SelectableSource> Sources { get; } = [];
 
+    public ObservableCollection<BrowserWidgetItem> BrowserWidgets { get; } = [];
+
+    public string BrowserLayoutHint { get; } =
+        $"New widgets cover the main screen. Use Edit layout ({EditHotkey.Description}) to move or resize them; their pages are hidden while you edit.";
+
+    [RelayCommand]
+    private void AddBrowserWidget() =>
+        AddBrowserItem(OverlayWidgets.NewBrowserId(), $"Browser sources {BrowserWidgets.Count + 1}", "", true);
+
+    private void AddBrowserItem(string id, string name, string urls, bool enabled) =>
+        BrowserWidgets.Add(new BrowserWidgetItem(id, item => BrowserWidgets.Remove(item), _controller.ReloadBrowserWidget)
+        {
+            Name = name,
+            UrlsText = urls,
+            Enabled = enabled,
+        });
+
     [RelayCommand]
     private void Apply()
     {
@@ -132,7 +152,14 @@ public sealed partial class SettingsViewModel : ObservableObject
                 (OverlayWidgets.Microphones, MicrophonesEnabled),
                 (OverlayWidgets.Recording, RecordingEnabled),
             }
+            .Concat(BrowserWidgets.Select(b => (b.Id, b.Enabled)))
             .Where(w => !w.Item2).Select(w => w.Item1).ToList();
+        settings.BrowserWidgets = BrowserWidgets.Select(b => new BrowserWidgetSettings
+        {
+            Id = b.Id,
+            Name = b.Name,
+            Urls = [.. b.UrlsText.Split('\n')],
+        }).ToList();
         settings.Live.ShowObsDetail = ShowObsDetail;
         settings.ChatStyle = BuildChatStyle();
         settings.Audio.Display = MicrophoneDisplay.Value;
@@ -210,6 +237,22 @@ public sealed partial class SettingsViewModel : ObservableObject
 public sealed record Option<T>(T Value, string Name)
 {
     public override string ToString() => Name;
+}
+
+/// <summary>A browser source widget as edited in settings: its pages are one address per line.</summary>
+public sealed partial class BrowserWidgetItem(string id, Action<BrowserWidgetItem> remove, Action<string> reload) : ObservableObject
+{
+    public string Id { get; } = id;
+
+    [ObservableProperty] public partial string Name { get; set; } = "";
+    [ObservableProperty] public partial string UrlsText { get; set; } = "";
+    [ObservableProperty] public partial bool Enabled { get; set; }
+
+    [RelayCommand]
+    private void Remove() => remove(this);
+
+    [RelayCommand]
+    private void Reload() => reload(Id);
 }
 
 public sealed partial class SelectableSource(string name, bool inScene) : ObservableObject

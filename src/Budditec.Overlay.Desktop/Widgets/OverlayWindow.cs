@@ -17,6 +17,7 @@ public class OverlayWindow : Window
 {
     private readonly Border _frame;
     private readonly Border _grip;
+    private readonly TextBlock _label;
     private bool _editing;
 
     public string WidgetId { get; }
@@ -59,9 +60,9 @@ public class OverlayWindow : Window
             BorderBrush = new SolidColorBrush(Color.Parse("#BDA6FF")),
             BorderThickness = new Thickness(2),
             CornerRadius = new CornerRadius(4),
-            Child = new TextBlock
+            Child = _label = new TextBlock
             {
-                Text = $"{title}  (drag to move, {EditHotkey.Description} to finish)",
+                Text = FrameLabel(title),
                 Foreground = Brushes.White,
                 FontSize = 12,
                 Margin = new Thickness(6, 4),
@@ -93,8 +94,21 @@ public class OverlayWindow : Window
             _frame.IsVisible = _grip.IsVisible = value;
             Cursor = value ? new Cursor(StandardCursorType.SizeAll) : null;
             OverlayInterop.SetClickThrough(this, clickThrough: !value);
+            OnEditingChanged(value);
         }
     }
+
+    protected virtual void OnEditingChanged(bool editing)
+    {
+    }
+
+    protected void SetTitle(string title)
+    {
+        Title = title;
+        _label.Text = FrameLabel(title);
+    }
+
+    private static string FrameLabel(string title) => $"{title}  (drag to move, {EditHotkey.Description} to finish)";
 
     public WidgetBounds CurrentBounds => new(Position.X, Position.Y, (int)Math.Round(Bounds.Width), (int)Math.Round(Bounds.Height));
 }

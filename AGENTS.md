@@ -71,6 +71,13 @@ Package versions are central in `Directory.Packages.props`. Prefer versions publ
 - In edit mode the widget frame isn't hit-testable (so content tooltips work); `OverlayWindow` starts drags from
   a tunnelling PointerPressed handler instead. Tooltips need `ToolTip.ShouldUseOverlayLayer`, since a popup
   window opens behind the topmost overlay.
+- Browser source widgets (`BrowserWindow`, `OverlaySettings.BrowserWidgets`) can have any number of instances, with
+  generated ids (`OverlayWidgets.BrowserPrefix`, e.g. `browser-1a2b3c4d`) used like the fixed widget ids.
+  `Normalize` (also run on load) drops bounds and `DisabledWidgets` entries for removed ones. `App` opens, updates
+  and closes their windows on every settings change. Pages use Avalonia's `NativeWebView` (WebView2 child HWND on
+  Windows, data in `%LocalAppData%\Budditec.Overlay\WebView2`, muted with `--mute-audio`), with OBS's default
+  browser source CSS injected. Avalonia can't draw over a native web view, so pages are hidden in edit mode.
+  The package's offscreen WebView2 mode copies every frame through an undocumented capture API; avoid it.
 - Audio source choice is a hide list (`AudioWidgetSettings.HiddenSources`), so new sources and other scenes'
   sources show by default. Settings lists hidden sources that aren't in the current scene so they can be re-shown.
 - Colours must be `#RRGGBB` or `#AARRGGBB`.
